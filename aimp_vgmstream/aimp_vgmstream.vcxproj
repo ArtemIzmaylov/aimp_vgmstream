@@ -202,9 +202,9 @@
   <ItemGroup>
     <ClInclude Include="aimp_vgmstream.h" />
     <ClInclude Include="aimp_vgmstream_core.h" />
-    <ClInclude Include="IUnknownInterfaceImpl.h" />
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="..\aimp_sdk\apiTypes.cpp" />
     <ClCompile Include="aimp_vgmstream.cpp" />
     <ClCompile Include="aimp_vgmstream_core.c" />
     <ClCompile Include="dllmain.c">
