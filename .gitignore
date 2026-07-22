@@ -1,3 +1,8 @@
 ﻿vgmstream_external_dlls
 vgmstream
 aimp_sdk
+.vs
+bin
+Release
+x64
+build-msvc

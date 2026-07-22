@@ -117,7 +117,7 @@ INT64 __stdcall Decoder::GetPosition()
 
 BOOL __stdcall Decoder::SetPosition(const INT64 Value)
 {
-	vgmstream_seek(stream, Value / bytesPerFrame);
+	vgmstream_seek(stream, Value / (INT64)bytesPerFrame);
 	return true;
 }
 

@@ -20,7 +20,7 @@ AIMP_VGMSTREAM_API VGMSTREAM* vgmstream_open_file(FILE* file, const char* filena
 
 AIMP_VGMSTREAM_API int vgmstream_read(sample_t* buf, int32_t sample_count, VGMSTREAM* vgmstream)
 {
-	return render_vgmstream(buf, sample_count, vgmstream);
+	return render_vgmstream2(buf, sample_count, vgmstream);
 }
 
 AIMP_VGMSTREAM_API void vgmstream_seek(VGMSTREAM* vgmstream, int32_t seek_sample)
