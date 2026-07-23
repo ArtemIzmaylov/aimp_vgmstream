@@ -133,6 +133,8 @@ class Plugin : public IUnknownImpl<IAIMPPlugin>
                 return const_cast<PWCHAR>(Author);
             case AIMP_PLUGIN_INFO_SHORT_DESCRIPTION:
                 return const_cast<PWCHAR>(Description);
+            case AIMP_PLUGIN_INFO_FULL_DESCRIPTION:
+                return const_cast<PWCHAR>(Extensions);
         }
         return nullptr;
     }

@@ -30,8 +30,8 @@ HRESULT __stdcall DecoderExtension::CreateDecoder(IAIMPString* filename, DWORD f
 	if (decoder == nullptr)
 		return E_POINTER;
 
-	FILE* file = _wfopen(const_cast<wchar_t *>(filename->GetData()), L"rb");
-	if (file == nullptr)
+	FILE* file; 
+	if (_wfopen_s(&file, const_cast<wchar_t*>(filename->GetData()), L"rb") != 0)
 		return E_FAIL;
 
 	fseek(file, 0, SEEK_END);
@@ -117,7 +117,7 @@ INT64 __stdcall Decoder::GetPosition()
 
 BOOL __stdcall Decoder::SetPosition(const INT64 Value)
 {
-	vgmstream_seek(stream, Value / (INT64)bytesPerFrame);
+	vgmstream_seek(stream, (int)(Value / (INT64)bytesPerFrame));
 	return true;
 }
 
