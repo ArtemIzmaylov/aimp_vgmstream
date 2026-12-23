@@ -1,6 +1,34 @@
 #include "aimp_vgmstream.h"
-#include "aimp_vgmstream_core.h"
 #include <comdef.h>
+#include <string>
+#include <locale>
+#include <codecvt>
+#include <iostream>
+
+std::string WideToUtf8(const wchar_t* wstr)
+{
+	if (!wstr)
+		return std::string();
+	std::wstring_convert<std::codecvt_utf8_utf16<wchar_t>, wchar_t> conv;
+	return conv.to_bytes(wstr);
+}
+
+std::wstring Utf8ToWide(const char* utf8)
+{
+	if (!utf8) return std::wstring();
+	std::wstring_convert<std::codecvt_utf8_utf16<wchar_t>, wchar_t> conv;
+	return conv.from_bytes(utf8);
+}
+
+struct libstreamfile_t* utf8open(void* user_data, const char* filename)
+{
+	FILE* file;
+	std::wstring str = Utf8ToWide(filename);
+	if (_wfopen_s(&file, str.data(), L"rb") != 0)
+		return NULL;
+	return libstreamfile_open_from_file(file, filename);
+}
+
 
 HRESULT __declspec(dllexport) WINAPI AIMPPluginGetHeader(IAIMPPlugin** Header) 
 {
@@ -25,7 +53,10 @@ HRESULT __stdcall Plugin::Finalize()
 
 // DecoderExtension ------------------------------------------------------------------------------------------------------------------------------------------------------------
 
-HRESULT __stdcall DecoderExtension::CreateDecoder(IAIMPString* filename, DWORD flags, IAIMPErrorInfo* errorInfo, IAIMPAudioDecoder** decoder)
+HRESULT __stdcall DecoderExtension::CreateDecoder(
+	IAIMPString* filename, DWORD flags, 
+	IAIMPErrorInfo* errorInfo, 
+	IAIMPAudioDecoder** decoder)
 {
 	if (decoder == nullptr)
 		return E_POINTER;
@@ -38,16 +69,29 @@ HRESULT __stdcall DecoderExtension::CreateDecoder(IAIMPString* filename, DWORD f
 	long fileSize = ftell(file);
 	fseek(file, 0, SEEK_SET);
 
-	_bstr_t ansiFileName(filename->GetData());
-	VGMSTREAM* vgmstream = vgmstream_open_file(file, ansiFileName);
-	if (vgmstream == nullptr)
+	std::string ansiFileName = WideToUtf8(filename->GetData());
+	libstreamfile_t* sf = libstreamfile_open_from_file(file, ansiFileName.data());
+	if (!sf)
 	{
-		fclose(file); 
+		fclose(file);
 		return E_FAIL;
 	}
-	if (vgmstream->num_samples == 0 || vgmstream->sample_rate == 0)
+	sf->open = &utf8open;
+
+	libvgmstream_config_t cfg = {};
+	cfg.ignore_loop = true;
+	cfg.force_sfmt = LIBVGMSTREAM_SFMT_PCM16;
+	libvgmstream_t* vgmstream = libvgmstream_create(sf, 0, &cfg);
+	libstreamfile_close(sf); // external SF is not needed after _open
+	if (vgmstream == NULL)
 	{
-		vgmstream_close(vgmstream);
+		libvgmstream_free(vgmstream);
+		return E_FAIL;
+	}
+
+	if (vgmstream->format->stream_samples == 0 || vgmstream->format->sample_rate == 0)
+	{
+		libvgmstream_free(vgmstream);
 		return E_FAIL;
 	}
 
@@ -58,32 +102,32 @@ HRESULT __stdcall DecoderExtension::CreateDecoder(IAIMPString* filename, DWORD f
 
 // Decoder ------------------------------------------------------------------------------------------------------------------------------------------------------------
 
-Decoder::Decoder(IAIMPCore* core, VGMSTREAM* stream, INT64 fileSize)
+Decoder::Decoder(IAIMPCore* core, libvgmstream_t* stream, INT64 fileSize)
 	: CoreBasedObj(core)
 {
 	this->stream = stream;
-	this->bytesPerFrame = stream->channels * sizeof(sample_t);
+	this->bytesPerFrame = stream->format->channels * sizeof(short);
 	this->fileSize = fileSize;
 }
 
 Decoder::~Decoder()
 {
-	vgmstream_close(stream);
+	libvgmstream_free(stream);
 }
 
 BOOL __stdcall Decoder::GetFileInfo(IAIMPFileInfo* info)
 {
-	double duration = (double)stream->num_samples / (double)stream->sample_rate;
-	double bitrate = vgmstream_get_average_bitrate(stream);
+	double duration = (double)stream->format->stream_samples / (double)stream->format->sample_rate;
+	double bitrate = stream->format->stream_bitrate;
 	info->SetValueAsInt32(AIMP_FILEINFO_PROPID_BITDEPTH, 16);
 	info->SetValueAsInt32(AIMP_FILEINFO_PROPID_BITRATE, (int)(bitrate / 1000.0));
-	info->SetValueAsInt32(AIMP_FILEINFO_PROPID_CHANNELS, stream->channels);
-	info->SetValueAsInt32(AIMP_FILEINFO_PROPID_SAMPLERATE, stream->sample_rate);
+	info->SetValueAsInt32(AIMP_FILEINFO_PROPID_CHANNELS, stream->format->channels);
+	info->SetValueAsInt32(AIMP_FILEINFO_PROPID_SAMPLERATE, stream->format->sample_rate);
 	info->SetValueAsInt64(AIMP_FILEINFO_PROPID_FILESIZE, fileSize);
 	info->SetValueAsFloat(AIMP_FILEINFO_PROPID_DURATION, duration);
 
-	char buffer[128];
-	vgmstream_get_coding_description(stream, buffer, sizeof(buffer));
+	char buffer[256];
+	libvgmstream_format_describe(stream, buffer, sizeof(buffer));
 	_bstr_t buffer_str(buffer);
 	IAIMPString* codec = makeString(buffer_str);
 	info->SetValueAsObject(AIMP_FILEINFO_PROPID_CODEC, codec);
@@ -94,9 +138,9 @@ BOOL __stdcall Decoder::GetFileInfo(IAIMPFileInfo* info)
 
 BOOL __stdcall Decoder::GetStreamInfo(int* SampleRate, int* Channels, int* SampleFormat)
 {
-	*SampleRate = stream->sample_rate;
+	*SampleRate = stream->format->sample_rate;
 	*SampleFormat = AIMP_DECODER_SAMPLEFORMAT_16BIT;
-	*Channels = stream->channels;
+	*Channels = stream->format->channels;
 	return true;
 }
 
@@ -107,25 +151,26 @@ INT64 __stdcall Decoder::GetAvailableData()
 
 INT64 __stdcall Decoder::GetSize()
 {
-	return (INT64)stream->num_samples * bytesPerFrame;
+	return (INT64)stream->format->stream_samples * bytesPerFrame;
 }
 
 INT64 __stdcall Decoder::GetPosition()
 {
-	return (INT64)stream->current_sample * bytesPerFrame;
+	return libvgmstream_get_play_position(stream) * bytesPerFrame;
 }
 
 BOOL __stdcall Decoder::SetPosition(const INT64 Value)
 {
-	vgmstream_seek(stream, (int)(Value / (INT64)bytesPerFrame));
+	libvgmstream_seek(stream, Value / (INT64)bytesPerFrame);
 	return true;
 }
 
 int __stdcall Decoder::Read(void* Buffer, int Count)
 {
-	int max_samples = Count / bytesPerFrame;
-	int samples_read = max_samples;
-	if (stream->current_sample + max_samples > stream->num_samples)
-		samples_read = stream->num_samples - stream->current_sample;
-	return vgmstream_read((sample_t*)Buffer, samples_read, stream) * bytesPerFrame;
+	int samples = Count / bytesPerFrame;
+	if (samples <= 0)
+		return 0;
+	if (libvgmstream_fill(stream, Buffer, samples) < 0)
+		return 0;
+	return stream->decoder->buf_bytes;
 }

@@ -113,7 +113,7 @@
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <OptimizeReferences>true</OptimizeReferences>
-      <AdditionalDependencies>libspeex-1.lib;libvorbis.lib;avcodec.lib;avformat.lib;avutil.lib;libmpg123-0.lib;libg719_decode.lib;libcelt-0061.lib;libcelt-0110.lib;libatrac9.lib;libvgmstream.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>libspeex-1.lib;libvorbis.lib;avcodec.lib;avformat.lib;avutil.lib;libmpg123-0.lib;libcelt-0061.lib;libcelt-0110.lib;libvgmstream.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <ImageHasSafeExceptionHandlers />
       <ModuleDefinitionFile>aimp_vgmstream.def</ModuleDefinitionFile>
       <OutputFile>$(SolutionDir)bin\$(TargetName)\$(TargetName)$(TargetExt)</OutputFile>
@@ -139,7 +139,7 @@
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <OptimizeReferences>true</OptimizeReferences>
-      <AdditionalDependencies>libspeex-1.lib;libvorbis.lib;avcodec.lib;avformat.lib;avutil.lib;libmpg123-0.lib;libg719_decode.lib;libcelt-0061.lib;libcelt-0110.lib;libatrac9.lib;libvgmstream.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>libspeex-1.lib;libvorbis.lib;avcodec.lib;avformat.lib;avutil.lib;libmpg123-0.lib;libcelt-0061.lib;libcelt-0110.lib;libvgmstream.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <ImageHasSafeExceptionHandlers>
       </ImageHasSafeExceptionHandlers>
       <ModuleDefinitionFile>aimp_vgmstream.def</ModuleDefinitionFile>
@@ -165,7 +165,7 @@
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <OptimizeReferences>true</OptimizeReferences>
-      <AdditionalDependencies>libspeex-1.lib;libvorbis.lib;avcodec.lib;avformat.lib;avutil.lib;libmpg123-0.lib;libg719_decode.lib;libcelt-0061.lib;libcelt-0110.lib;libatrac9.lib;libvgmstream.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>libspeex-1.lib;libvorbis.lib;avcodec.lib;avformat.lib;avutil.lib;libmpg123-0.lib;libcelt-0061.lib;libcelt-0110.lib;libvgmstream.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <ImageHasSafeExceptionHandlers>
       </ImageHasSafeExceptionHandlers>
       <ModuleDefinitionFile>aimp_vgmstream.def</ModuleDefinitionFile>
@@ -186,13 +186,14 @@
       <PreprocessorDefinitions>WIN32;NDEBUG;_WINDOWS;_USRDLL;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
       <WholeProgramOptimization>false</WholeProgramOptimization>
+      <InlineFunctionExpansion>Disabled</InlineFunctionExpansion>
     </ClCompile>
     <Link>
       <SubSystem>Windows</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <OptimizeReferences>true</OptimizeReferences>
-      <AdditionalDependencies>libspeex-1.lib;libvorbis.lib;avcodec.lib;avformat.lib;avutil.lib;libmpg123-0.lib;libg719_decode.lib;libcelt-0061.lib;libcelt-0110.lib;libatrac9.lib;libvgmstream.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>libspeex-1.lib;libvorbis.lib;avcodec.lib;avformat.lib;avutil.lib;libmpg123-0.lib;libcelt-0061.lib;libcelt-0110.lib;libvgmstream.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <ImageHasSafeExceptionHandlers>
       </ImageHasSafeExceptionHandlers>
       <ModuleDefinitionFile>aimp_vgmstream.def</ModuleDefinitionFile>
@@ -205,12 +206,10 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClInclude Include="aimp_vgmstream.h" />
-    <ClInclude Include="aimp_vgmstream_core.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="..\aimp_sdk\apiTypes.cpp" />
     <ClCompile Include="aimp_vgmstream.cpp" />
-    <ClCompile Include="aimp_vgmstream_core.c" />
     <ClCompile Include="dllmain.c">
       <CompileAsManaged Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">false</CompileAsManaged>
       <CompileAsManaged Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">false</CompileAsManaged>
@@ -228,6 +227,14 @@
   </ItemGroup>
   <ItemGroup>
     <None Include="aimp_vgmstream.def" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\vgmstream\ext_libs\ext_libs.vcxproj">
+      <Project>{10e6bfc6-1e5b-46e4-ba42-f04dfbd0abff}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\vgmstream\src\libvgmstream.vcxproj">
+      <Project>{54a6ad11-5369-4895-a06f-e255abb99b11}</Project>
+    </ProjectReference>
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
